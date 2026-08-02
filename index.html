@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Nuestro Universo — Para Evelyn</title>
+
+  <!-- Tipografías: una serif elegante para display, una sans ligera para cuerpo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,500;0,600;1,500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ============================= -->
+  <!-- PANTALLA DE CARGA             -->
+  <!-- ============================= -->
+  <div id="loading-screen">
+    <canvas id="loading-canvas"></canvas>
+    <div class="loading-content">
+      <p class="visit-greeting" id="visit-greeting"></p>
+      <h1 class="loading-title">Preparando el viaje hacia la persona que le dio sentido a mi universo...</h1>
+      <p class="loading-subtitle">Sincronizando coordenadas, reuniendo nuestros mejores momentos y buscando la estrella más brillante de todas: tú...</p>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================= -->
+  <!-- INTRO CINEMATOGRÁFICA         -->
+  <!-- ============================= -->
+  <div id="intro-screen" class="hidden">
+    <div class="intro-content">
+      <p class="typewriter-line" id="intro-line-1">Dicen que el espacio exterior es infinito...</p>
+      <p class="typewriter-line" id="intro-line-2">pero mi universo comenzó el día que te conocí.</p>
+      <h2 class="intro-name" id="intro-name">Evelyn</h2>
+      <button id="enter-universe-btn" class="glass-button hidden">Entrar a nuestro universo, mi amor 🚀</button>
+    </div>
+  </div>
+
+  <!-- ============================= -->
+  <!-- ESCENA 3D PRINCIPAL           -->
+  <!-- ============================= -->
+  <canvas id="scene-canvas"></canvas>
+
+  <!-- Panel del Portal de los Recuerdos -->
+  <div id="portal-panel" class="glass-panel hidden">
+    <h3 class="panel-title">El corazón de esta galaxia guarda algo nuestro.</h3>
+    <p class="panel-subtitle">Solo tú y yo conocemos la coordenada exacta para entrar.</p>
+    <input type="text" id="date-input" class="date-input" placeholder="DD / MM / AAAA" maxlength="14" inputmode="numeric" autocomplete="off" />
+    <p class="panel-hint">Escribe esa fecha en la que nuestra historia empezó a escribirse.</p>
+    <button id="open-memories-btn" class="glass-button">✨ Abrir recuerdos</button>
+    <p class="portal-error" id="portal-error"></p>
+  </div>
+
+  <!-- Modal principal con la fotografía -->
+  <div id="memory-modal" class="glass-panel modal-panel hidden">
+    <h3 class="panel-title">Mi lugar favorito</h3>
+    <div class="photo-frame">
+      <div class="photo-glow"></div>
+      <img src="assets/foto.jpg" alt="Nuestro momento favorito" id="memory-photo" />
+    </div>
+    <p class="memory-text">Entre millones de lugares y galaxias, mi lugar favorito siempre será cualquier espacio donde estés tú. Esta foto guarda mucho más que un recuerdo; es un instante que quisiera pausar para siempre. Porque fue compartiendo tiempo contigo que me di cuenta de que, sin buscarlo, eres alguien muy especial para mí.</p>
+    <button id="read-final-btn" class="glass-button">Leer mensaje final ❤️</button>
+  </div>
+
+  <!-- Escena cinematográfica de apertura de cada planeta -->
+  <div id="planet-scene" class="hidden">
+    <canvas id="planet-scene-canvas"></canvas>
+    <div class="planet-scene-overlay"></div>
+    <div class="planet-scene-text">
+      <h3 class="planet-scene-title" id="planet-scene-title"></h3>
+      <p class="planet-scene-message" id="planet-scene-message"></p>
+    </div>
+    <button class="glass-button close-panel-btn planet-scene-close" id="close-planet-btn">Cerrar</button>
+  </div>
+
+  <!-- Mensaje de estrella fugaz (todas son clicables, con mensajes distintos) -->
+  <div id="secret-panel" class="glass-panel hidden">
+    <p class="panel-message" id="secret-message"></p>
+    <button class="glass-button close-panel-btn" id="close-secret-btn">Cerrar</button>
+  </div>
+
+  <!-- Carta final -->
+<div id="final-letter" class="hidden">
+  <div class="letter-particles" id="letter-particles"></div>
+
+  <div class="glass-panel letter-panel">
+
+    <h2 class="letter-title">Para Evelyn ❤️</h2>
+
+    <p class="letter-body">
+      Si pudiera resumir todo este universo en una sola persona,
+      definitivamente serías tú, mi vida.
+      <br><br>
+
+      Cada estrella que viste flotando aquí es un reflejo de lo que me haces sentir. 
+      Es un pedacito de tu sonrisa, de nuestra complicidad, y de esa tranquilidad 
+      que solo encuentro cuando estoy contigo.
+      <br><br>
+
+      No quería darte un detalle común. Quería construirte un lugar 
+      al que pudieras escapar cuando el mundo de afuera se ponga pesado; 
+      un universo propio donde solo existamos nosotros dos.
+      <br><br>
+
+      Gracias por llegar a mi vida y por iluminarla como lo haces. 
+      Eres alguien muy especial para mí, mi amor, y quería asegurarme de que nunca lo olvides.
+      <br><br>
+
+      Ojalá este viaje por las estrellas te haya sacado una sonrisa, 
+      porque cada rincón de este espacio fue diseñado pensando únicamente en ti.
+    </p>
+
+    <p class="letter-signature">
+      Con mucho cariño,
+      <br><br>
+      Sergio ❤️
+    </p>
+<div class="letter-actions">
+    <button id="btn-finish-experience" class="letter-btn">
+        ✨ Descubrir el final
+    </button>
+</div>
+  </div>
+</div>
+<!-- Estrella final -> nombre formado por estrellas -> corazón -->
+<div id="final-star-scene" class="hidden">
+  <canvas id="final-canvas"></canvas>
+
+  <p class="final-quote" id="final-quote">
+  "Este inmenso universo tiene millones de estrellas...<br>
+  pero solo tú tienes la luz para iluminarlo todo, mi amor."
+</p>
+
+<p class="final-quote" id="final-quote">
+"Este inmenso universo tiene millones de estrellas...<br>
+pero solo tú tienes esa luz especial que hace que todo sea más bonito, mi amor."
+</p>
+
+<p class="final-signature" id="final-signature">
+¡Feliz Día de la Novia, mi amor! ❤️<br><br>
+
+Y como mañana es un día muy especial,<br>
+quería ser de los primeros en recordarte lo increíble que eres...<br><br>
+
+¡Feliz cumpleaños, mi amor! 🎂✨<br><br>
+
+Gracias por existir, mi vida.<br>
+Admiro muchísimo cómo sigues adelante a pesar de todo lo que enfrentas,<br>
+y me encanta el equipo que hacemos juntos.<br><br>
+
+Te amo muchísimo, mi amor.<br><br>
+Sergio ❤️
+
+  <div class="final-actions" id="final-actions">
+    <button id="btn-back-universe" style="display:none;">
+  🌌 Volver al universo
+</button>
+    <button id="btn-close-experience">
+      ❌ Cerrar experiencia
+    </button>
+  </div>
+
+</div>
+
+  <!-- Botón flotante de música -->
+  <button id="music-toggle" class="music-button" aria-label="Activar música">🔈</button>
+  <audio id="bg-music" src="assets/musica.mp3" loop preload="auto"></audio>
+
+  <!-- Three.js y OrbitControls vía CDN (módulos ES) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

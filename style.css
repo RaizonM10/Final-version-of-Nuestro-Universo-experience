@@ -1,0 +1,759 @@
+/* =====================================================
+   NUESTRO UNIVERSO — Sistema de diseño
+   Paleta: azul profundo, violeta oscuro, negro espacial,
+   blanco suave, dorado elegante.
+   ===================================================== */
+
+:root {
+  --color-black-space: #05060f;
+  --color-blue-deep: #0b1330;
+  --color-blue-mid: #16234f;
+  --color-violet-dark: #22163c;
+  --color-white-soft: #f4f2ec;
+  --color-gold: #d9b26a;
+  --color-gold-soft: rgba(217, 178, 106, 0.5);
+
+  --glass-bg: rgba(20, 22, 45, 0.35);
+  --glass-border: rgba(244, 242, 236, 0.14);
+  --glass-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+
+  --font-display: 'Cormorant Garamond', serif;
+  --font-body: 'Jost', sans-serif;
+
+  --ease-cinematic: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--color-black-space);
+  color: var(--color-white-soft);
+  font-family: var(--font-body);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Respeta preferencia de movimiento reducido */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* =====================================================
+   GLASSMORPHISM BASE
+   ===================================================== */
+.glass-panel {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(92vw, 460px);
+  padding: 40px 34px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  border: 1px solid var(--glass-border);
+  border-radius: 24px;
+  box-shadow: var(--glass-shadow);
+  text-align: center;
+  z-index: 50;
+  opacity: 0;
+  animation: panel-in 0.9s var(--ease-cinematic) forwards;
+}
+
+@keyframes panel-in {
+  from { opacity: 0; transform: translate(-50%, -46%) scale(0.96); }
+  to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+.panel-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.5rem;
+  line-height: 1.35;
+  color: var(--color-white-soft);
+  margin-bottom: 12px;
+}
+
+.panel-subtitle {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.05rem;
+  color: var(--color-gold);
+  margin-bottom: 22px;
+}
+
+.panel-message {
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--color-white-soft);
+  opacity: 0.92;
+  margin-bottom: 22px;
+  white-space: pre-line;
+}
+
+.panel-hint {
+  font-size: 0.85rem;
+  font-style: italic;
+  color: rgba(244, 242, 236, 0.65);
+  margin-bottom: 22px;
+}
+
+/* =====================================================
+   BOTONES
+   ===================================================== */
+.glass-button {
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+  color: var(--color-black-space);
+  background: linear-gradient(135deg, var(--color-gold), #f0d9a3);
+  border: none;
+  padding: 14px 30px;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 8px 30px rgba(217, 178, 106, 0.35);
+  transition: transform 0.4s var(--ease-cinematic), box-shadow 0.4s var(--ease-cinematic);
+}
+
+.glass-button:hover {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 12px 40px rgba(217, 178, 106, 0.5);
+}
+
+.glass-button:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.close-panel-btn {
+  background: transparent;
+  color: var(--color-white-soft);
+  border: 1px solid var(--glass-border);
+  box-shadow: none;
+  margin-top: 4px;
+}
+
+/* =====================================================
+   PANTALLA DE CARGA
+   ===================================================== */
+#loading-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: radial-gradient(ellipse at center, var(--color-blue-deep) 0%, var(--color-black-space) 75%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 1.6s var(--ease-cinematic);
+}
+
+#loading-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.loading-content {
+  position: relative;
+  z-index: 2;
+  max-width: 640px;
+  padding: 0 24px;
+  text-align: center;
+}
+
+.visit-greeting {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(0.95rem, 2vw, 1.15rem);
+  color: var(--color-gold);
+  margin-bottom: 14px;
+  opacity: 0;
+  animation: fade-up 1.4s var(--ease-cinematic) 0.3s forwards;
+}
+
+.loading-title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(1.3rem, 3.4vw, 2rem);
+  color: var(--color-white-soft);
+  margin-bottom: 16px;
+  letter-spacing: 0.01em;
+}
+
+.loading-subtitle {
+  font-size: clamp(0.85rem, 1.6vw, 1rem);
+  color: rgba(244, 242, 236, 0.7);
+  margin-bottom: 40px;
+  line-height: 1.6;
+}
+
+.progress-track {
+  width: min(80vw, 340px);
+  height: 3px;
+  margin: 0 auto;
+  background: rgba(244, 242, 236, 0.15);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--color-gold), var(--color-white-soft));
+  border-radius: 999px;
+  transition: width 0.3s ease-out;
+}
+
+/* =====================================================
+   INTRO CINEMATOGRÁFICA
+   ===================================================== */
+#intro-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  background: var(--color-black-space);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 1.4s var(--ease-cinematic);
+}
+
+.intro-content {
+  text-align: center;
+  padding: 0 24px;
+  max-width: 700px;
+}
+
+.typewriter-line {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(1.2rem, 3.2vw, 1.9rem);
+  color: var(--color-white-soft);
+  min-height: 1.6em;
+  overflow: hidden;
+  white-space: nowrap;
+  border-right: 2px solid transparent;
+}
+
+.intro-name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(2.6rem, 8vw, 5rem);
+  color: var(--color-gold);
+  margin: 28px 0 40px;
+  opacity: 0;
+  letter-spacing: 0.05em;
+  text-shadow: 0 0 40px var(--color-gold-soft);
+  animation: name-reveal 2.2s var(--ease-cinematic) forwards;
+}
+
+@keyframes name-reveal {
+  0%   { opacity: 0; letter-spacing: 0.6em; filter: blur(8px); }
+  100% { opacity: 1; letter-spacing: 0.05em; filter: blur(0); }
+}
+
+#enter-universe-btn {
+  opacity: 0;
+  animation: fade-up 1s var(--ease-cinematic) forwards;
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* =====================================================
+   ESCENA 3D
+   ===================================================== */
+#scene-canvas {
+  position: fixed;
+  inset: 0;
+  display: block;
+  z-index: 1;
+}
+
+/* =====================================================
+   PORTAL DE LOS RECUERDOS — input de fecha
+   ===================================================== */
+.date-input {
+  width: 100%;
+  padding: 14px 18px;
+  margin-bottom: 10px;
+  background: rgba(244, 242, 236, 0.06);
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  color: var(--color-white-soft);
+  font-family: var(--font-body);
+  font-size: 1.05rem;
+  text-align: center;
+  letter-spacing: 0.05em;
+  outline: none;
+  transition: border-color 0.3s ease, background 0.3s ease;
+}
+
+.date-input:focus {
+  border-color: var(--color-gold);
+  background: rgba(244, 242, 236, 0.1);
+}
+
+.date-input.shake {
+  animation: shake 0.5s ease;
+  border-color: rgba(217, 120, 106, 0.6);
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-6px); }
+  80% { transform: translateX(6px); }
+}
+
+.portal-error {
+  font-size: 0.85rem;
+  font-style: italic;
+  color: rgba(230, 170, 150, 0.9);
+  min-height: 1.2em;
+  margin-top: 14px;
+}
+
+/* =====================================================
+   MODAL DE RECUERDOS — fotografía
+   ===================================================== */
+.modal-panel {
+  width: min(92vw, 420px);
+}
+
+.photo-frame {
+  position: relative;
+  width: 200px;
+  height: 200px;
+  margin: 6px auto 22px;
+}
+
+.photo-glow {
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--color-gold-soft) 0%, transparent 70%);
+  filter: blur(10px);
+  animation: glow-pulse 3.2s ease-in-out infinite;
+}
+
+@keyframes glow-pulse {
+  0%, 100% { opacity: 0.6; transform: scale(1); }
+  50%      { opacity: 1; transform: scale(1.06); }
+}
+
+#memory-photo {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 3px solid var(--color-gold);
+  box-shadow: 0 0 30px rgba(217, 178, 106, 0.4);
+}
+
+.memory-text {
+  font-size: 0.95rem;
+  line-height: 1.75;
+  color: rgba(244, 242, 236, 0.9);
+  margin-bottom: 24px;
+}
+
+/* =====================================================
+   ESCENA CINEMATOGRÁFICA DE APERTURA DE PLANETAS
+   ===================================================== */
+#planet-scene {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 1.1s var(--ease-cinematic);
+}
+
+#planet-scene:not(.hidden) {
+  opacity: 1;
+}
+
+#planet-scene-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.planet-scene-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(5, 6, 15, 0.85) 0%, rgba(5, 6, 15, 0.25) 45%, rgba(5, 6, 15, 0.15) 100%);
+  pointer-events: none;
+}
+
+.planet-scene-text {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 12%;
+  z-index: 2;
+  padding: 0 8vw;
+  text-align: center;
+}
+
+.planet-scene-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  color: var(--color-gold);
+  text-shadow: 0 0 24px rgba(217, 178, 106, 0.55);
+  margin-bottom: 14px;
+}
+
+.planet-scene-message {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(1rem, 2.4vw, 1.35rem);
+  line-height: 1.8;
+  color: var(--color-white-soft);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.7);
+  min-height: 2.4em;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.planet-scene-close {
+  position: absolute;
+  top: 26px;
+  right: 26px;
+  z-index: 3;
+}
+
+@media (max-width: 480px) {
+  .planet-scene-text {
+    bottom: 9%;
+    padding: 0 6vw;
+  }
+  .planet-scene-close {
+    top: 18px;
+    right: 18px;
+    padding: 10px 20px;
+    font-size: 0.85rem;
+  }
+}
+
+/* =====================================================
+   BOTÓN DE MÚSICA FLOTANTE
+   ===================================================== */
+.music-button {
+  position: fixed;
+  bottom: 26px;
+  right: 26px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: var(--color-white-soft);
+  font-size: 1.3rem;
+  cursor: pointer;
+  z-index: 80;
+  box-shadow: var(--glass-shadow);
+  transition: transform 0.3s var(--ease-cinematic);
+}
+
+.music-button:hover {
+  transform: scale(1.08);
+}
+
+/* =====================================================
+   CARTA FINAL
+   ===================================================== */
+#final-letter {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  background: var(--color-black-space);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  animation: fade-in-slow 2s var(--ease-cinematic);
+}
+
+@keyframes fade-in-slow {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.letter-particles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.letter-particles span {
+  position: absolute;
+  top: -10px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--color-gold);
+  opacity: 0.8;
+  animation: fall linear infinite;
+}
+
+@keyframes fall {
+  to { transform: translateY(110vh); opacity: 0; }
+}
+
+.letter-panel {
+  position: relative;
+  width: min(90vw, 560px);
+  max-height: 82vh;
+  overflow-y: auto;
+  padding: 48px 40px;
+}
+
+.letter-body {
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 2vw, 1.2rem);
+  line-height: 1.9;
+  color: var(--color-white-soft);
+  text-align: left;
+}
+
+.letter-signature {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.3rem;
+  color: var(--color-gold);
+  text-align: right;
+  margin-top: 28px;
+}
+
+/* =====================================================
+   ESCENA FINAL — ESTRELLA / CORAZÓN
+   ===================================================== */
+#final-star-scene {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: var(--color-black-space);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  animation: fade-in-slow 2.4s var(--ease-cinematic);
+}
+
+#final-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.final-quote {
+  position: relative;
+  z-index: 2;
+  max-width: 640px;
+  padding: 0 24px;
+
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(1.1rem, 3vw, 1.6rem);
+  line-height: 1.6;
+
+  color: #FFFFFF;
+
+  text-shadow:
+    0 2px 15px rgba(0,0,0,0.9),
+    0 0 20px rgba(255,255,255,0.25);
+
+  opacity: 0;
+  transform: translateY(14px);
+
+  transition:
+    opacity 1.6s var(--ease-cinematic),
+    transform 1.6s var(--ease-cinematic);
+}
+.final-quote {
+  margin-bottom: 80px;
+}
+.final-signature {
+  margin-top: 150px;
+}
+
+.final-signature {
+  opacity: 0;
+  transform: translateY(120px);
+}
+.final-actions {
+  position: relative;
+  z-index: 2;
+
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+
+  margin-top: 35px;
+
+  opacity: 0;
+  transform: translateY(14px);
+
+  transition: opacity 1.6s var(--ease-cinematic),
+              transform 1.6s var(--ease-cinematic);
+}
+
+.final-actions.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+
+.final-actions button {
+  padding: 12px 26px;
+
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.25);
+
+  background: rgba(255,255,255,0.08);
+  backdrop-filter: blur(12px);
+
+  color: var(--color-white-soft);
+
+  font-family: var(--font-display);
+  font-size: 1rem;
+
+  cursor: pointer;
+
+  transition: all .35s ease;
+}
+
+
+.final-actions button:hover {
+  transform: translateY(-3px);
+  background: rgba(255,255,255,0.16);
+}
+.final-quote.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.final-signature {
+  position: relative;
+  z-index: 2;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.3rem;
+  color: var(--color-gold);
+  margin-top: 20px;
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 1.6s var(--ease-cinematic), transform 1.6s var(--ease-cinematic);
+}
+
+.final-signature.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* =====================================================
+   RESPONSIVE
+   ===================================================== */
+@media (max-width: 480px) {
+  .glass-panel {
+    padding: 30px 22px;
+  }
+  .photo-frame {
+    width: 160px;
+    height: 160px;
+  }
+  .letter-panel {
+    padding: 34px 24px;
+  }
+  .music-button {
+    bottom: 18px;
+    right: 18px;
+    width: 46px;
+    height: 46px;
+  }
+}
+
+/* Cursor de interacción sobre objetos 3D */
+body.hovering-interactive #scene-canvas {
+  cursor: pointer;
+}
+.letter-actions {
+    display: flex;
+    justify-content: center;
+    margin-top: 35px;
+}
+
+.letter-btn {
+    padding: 14px 32px;
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 999px;
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: .5px;
+
+    cursor: pointer;
+    transition: all .35s ease;
+
+    box-shadow:
+        0 8px 25px rgba(0,0,0,.35),
+        inset 0 0 10px rgba(255,255,255,.05);
+}
+
+.letter-btn:hover {
+    transform: translateY(-3px) scale(1.03);
+    background: rgba(255,255,255,0.15);
+    border-color: rgba(255,255,255,0.45);
+    box-shadow:
+        0 12px 30px rgba(0,0,0,.45),
+        0 0 18px rgba(255,255,255,.15);
+}
+
+.letter-btn:active {
+    transform: scale(.98);
+}
+.final-actions {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    margin-top: 35px;
+}
+#final-star-scene {
+    pointer-events: none;
+}
+
+#final-star-scene:not(.hidden) {
+    pointer-events: auto;
+}
