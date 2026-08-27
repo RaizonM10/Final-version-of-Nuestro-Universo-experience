@@ -12,7 +12,8 @@
      8. Modal de la fotografía y mensaje final
      9. Estrella fugaz secreta
     10. Música de fondo
-    11. Loop de animación y responsive
+    11. Escena final (nombre → corazón) + "Te amo, Evelyn" con corazones rosados
+    12. Loop de animación y responsive
    ===================================================================== */
 
 import * as THREE from 'three';
@@ -26,19 +27,11 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 /* =====================================================================
    CONFIGURACIÓN
-   La fecha secreta nunca se guarda en texto plano: se compara su hash
-   SHA-256 contra lo que el usuario escribe. Para cambiarla, genera un
-   nuevo hash (por ejemplo con `crypto.subtle.digest` en la consola del
-   navegador) a partir del string "DDMMAAAA" y reemplaza el valor aquí.
-   Hash de ejemplo actual: corresponde a la fecha 14/02/2024.
    ===================================================================== */
 const SECRET_DATE_HASH = 'a1140510c180bd7ba67c36c5dd4cf3452fd2b0105f0abcdcc5ce45748ba0385c';
+
 /* =====================================================================
    MOTOR DE AUDIO SINTETIZADO (Web Audio API)
-   No usamos archivos de sonido externos: tanto los efectos de interfaz
-   (clics, campanas, whoosh) como los ambientes de cada planeta (viento,
-   pájaros, reloj, campanas, agua, piano...) se sintetizan en tiempo real.
-   Esto mantiene el proyecto autocontenido y ligero.
    ===================================================================== */
 let audioCtx = null;
 let masterGain = null;
@@ -47,14 +40,13 @@ function getAudioCtx() {
   if (!audioCtx) {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     masterGain = audioCtx.createGain();
-    masterGain.gain.value = 0.6; // volumen general de efectos/ambientes, discreto
+    masterGain.gain.value = 0.6;
     masterGain.connect(audioCtx.destination);
   }
   if (audioCtx.state === 'suspended') audioCtx.resume();
   return audioCtx;
 }
 
-// Tono simple con envolvente suave, base de todos los efectos de interfaz.
 function playTone(freq, duration = 0.15, type = 'sine', peak = 0.05, delay = 0) {
   try {
     const ctx = getAudioCtx();
@@ -107,7 +99,6 @@ function createNoiseBuffer(ctx, seconds = 3) {
   return buffer;
 }
 
-/* --- Ambientes continuos por planeta: cada uno expone start()/stop() --- */
 let currentAmbient = null;
 
 function stopCurrentAmbient() {
@@ -121,12 +112,12 @@ function startAmbientFor(identity) {
   stopCurrentAmbient();
   const ctx = getAudioCtx();
   const builders = {
-    crystal: buildWindBirdsAmbient,   // Tu sonrisa: viento + pájaros
-    time: buildClockSandAmbient,      // Nuestro tiempo: reloj + arena
-    magic: buildBellsDustAmbient,     // Magia: campanas + polvo mágico
-    peace: buildWaterWindAmbient,     // Mi paz: agua + viento
-    destiny: buildSpaceAmbient,       // Destino: ambiente espacial
-    forever: buildPianoAmbient,       // Siempre: piano muy suave
+    crystal: buildWindBirdsAmbient,
+    time: buildClockSandAmbient,
+    magic: buildBellsDustAmbient,
+    peace: buildWaterWindAmbient,
+    destiny: buildSpaceAmbient,
+    forever: buildPianoAmbient,
   };
   const builder = builders[identity];
   if (!builder) return;
@@ -150,7 +141,6 @@ function buildFilteredNoiseLoop(ctx, { freq = 500, type = 'lowpass', gainValue =
   return { noise, filter, gain };
 }
 
-// Tu sonrisa: viento suave + pájaros ocasionales
 function buildWindBirdsAmbient(ctx) {
   const wind = buildFilteredNoiseLoop(ctx, { freq: 420, gainValue: 0.045, seconds: 4 });
   const birdInterval = setInterval(() => {
@@ -168,7 +158,6 @@ function buildWindBirdsAmbient(ctx) {
   };
 }
 
-// Nuestro tiempo: tic-tac de reloj + siseo de arena
 function buildClockSandAmbient(ctx) {
   const sand = buildFilteredNoiseLoop(ctx, { freq: 2200, type: 'highpass', gainValue: 0.02, seconds: 3 });
   const tickInterval = setInterval(() => {
@@ -182,7 +171,6 @@ function buildClockSandAmbient(ctx) {
   };
 }
 
-// Magia: campanas suaves + destellos agudos (polvo mágico)
 function buildBellsDustAmbient(ctx) {
   const bellInterval = setInterval(() => {
     const notes = [880, 987.77, 1174.66, 1318.51];
@@ -200,7 +188,6 @@ function buildBellsDustAmbient(ctx) {
   };
 }
 
-// Mi paz: agua + viento muy suave
 function buildWaterWindAmbient(ctx) {
   const water = buildFilteredNoiseLoop(ctx, { freq: 900, type: 'bandpass', gainValue: 0.04, seconds: 4 });
   const wind = buildFilteredNoiseLoop(ctx, { freq: 350, type: 'lowpass', gainValue: 0.025, seconds: 5 });
@@ -212,7 +199,6 @@ function buildWaterWindAmbient(ctx) {
   };
 }
 
-// Destino: drone espacial grave con brillo lento (LFO)
 function buildSpaceAmbient(ctx) {
   const osc = ctx.createOscillator();
   osc.type = 'sine';
@@ -241,9 +227,8 @@ function buildSpaceAmbient(ctx) {
   };
 }
 
-// Siempre: piano muy suave, arpegio lento
 function buildPianoAmbient(ctx) {
-  const scale = [523.25, 587.33, 659.25, 783.99, 880]; // C D E G A (pentatónica)
+  const scale = [523.25, 587.33, 659.25, 783.99, 880];
   let step = 0;
   const noteInterval = setInterval(() => {
     const note = scale[step % scale.length];
@@ -268,8 +253,6 @@ function fadeOutAndStop(ctx, gainNode, sources, time = 0.8) {
 
 /* =====================================================================
    MEMORIA DE VISITAS (LocalStorage)
-   El universo "recuerda" cuántas veces Evelyn ha entrado, y saluda
-   distinto cada vez.
    ===================================================================== */
 const FIRST_VISIT_MESSAGES = [
   'Bienvenida a este pequeño universo.',
@@ -312,7 +295,6 @@ function initLoadingScreen() {
   resize();
   window.addEventListener('resize', resize);
 
-  // Miles de estrellas de fondo, moviéndose muy lentamente
   const stars = Array.from({ length: 1400 }, () => ({
     x: Math.random() * width,
     y: Math.random() * height,
@@ -321,7 +303,6 @@ function initLoadingScreen() {
     alpha: Math.random() * 0.6 + 0.3,
   }));
 
-  // Galaxia espiral simple en el centro
   const galaxyArms = 3;
   const galaxyParticles = Array.from({ length: 700 }, (_, i) => {
     const arm = i % galaxyArms;
@@ -339,7 +320,6 @@ function initLoadingScreen() {
     ctx.fillStyle = '#05060f';
     ctx.fillRect(0, 0, width, height);
 
-    // estrellas de fondo
     stars.forEach((s) => {
       s.y += s.speed;
       if (s.y > height) s.y = 0;
@@ -350,7 +330,6 @@ function initLoadingScreen() {
       ctx.fill();
     });
 
-    // galaxia girando en el centro
     const cx = width / 2;
     const cy = height / 2;
     ctx.globalAlpha = 1;
@@ -367,7 +346,6 @@ function initLoadingScreen() {
       ctx.fill();
     });
 
-    // núcleo brillante
     const coreGlow = ctx.createRadialGradient(cx, cy, 0, cx, cy, 40);
     coreGlow.addColorStop(0, 'rgba(217,178,106,0.9)');
     coreGlow.addColorStop(1, 'rgba(217,178,106,0)');
@@ -381,7 +359,6 @@ function initLoadingScreen() {
   }
   draw();
 
-  // Barra de progreso simulada
   const progressFill = document.getElementById('progress-fill');
   let progress = 0;
   const progressInterval = setInterval(() => {
@@ -462,7 +439,7 @@ function wait(ms) {
    3. CONFIGURACIÓN DE LA ESCENA 3D
    ===================================================================== */
 let scene, camera, renderer, controls, composer, bokehPass, bloomPass;
-let sceneRenderPaused = false; // se activa mientras la escena cinematográfica de un planeta está abierta
+let sceneRenderPaused = false;
 let sunGroup, sunMesh, sunGlow, sunParticles, sunCoronaLayers;
 let planetGroups = [];
 let starfield;
@@ -472,7 +449,7 @@ let cameraFlightT = 0;
 let flyingToSun = false;
 let sunFocused = false;
 let selectedPlanet = null;
-let dimFactor = { value: 1 }; // controla el "apagado" del universo al enfocar el sol/planeta
+let dimFactor = { value: 1 };
 
 const INTERACTIVE_OBJECTS = [];
 
@@ -483,7 +460,6 @@ function initScene() {
   scene.fog = new THREE.FogExp2(0x05060f, 0.0026);
 
   camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 2000);
-  // La cámara inicia muy lejos, para el vuelo cinematográfico de entrada
   camera.position.set(0, 40, 260);
 
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
@@ -497,32 +473,29 @@ function initScene() {
   controls.enableDamping = true;
   controls.dampingFactor = 0.05;
   controls.autoRotate = true;
-  controls.autoRotateSpeed = 0.15; // extremadamente lento
+  controls.autoRotateSpeed = 0.15;
   controls.minDistance = 6;
   controls.maxDistance = 90;
   controls.enablePan = false;
   controls.target.set(0, 0, 0);
-  controls.enabled = false; // se activa cuando termina el vuelo cinematográfico
+  controls.enabled = false;
 
   clock = new THREE.Clock();
   raycaster = new THREE.Raycaster();
   mouse = new THREE.Vector2(-999, -999);
 
-  // Postprocesado: bloom suave para dar brillo cinematográfico
   composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
   bloomPass = new UnrealBloomPass(
     new THREE.Vector2(window.innerWidth, window.innerHeight),
-    0.85, // strength
-    0.6,  // radius
-    0.15  // threshold
+    0.85,
+    0.6,
+    0.15
   );
   bloomPass.userData = bloomPass.userData || {};
   bloomPass.userData.baseStrength = 0.85;
   composer.addPass(bloomPass);
 
-  // Desenfoque de profundidad de campo: se activa al enfocar el sol o un planeta,
-  // para que el resto del universo se vea desenfocado cinematográficamente.
   bokehPass = new BokehPass(scene, camera, {
     focus: 10,
     aperture: 0.00035,
@@ -531,14 +504,9 @@ function initScene() {
   bokehPass.enabled = false;
   composer.addPass(bokehPass);
 
-  // Motion blur muy sutil (rastro de fotogramas anteriores). El damp cercano
-  // a 1 conserva casi todo el frame actual: apenas se nota, pero suaviza
-  // los movimientos de cámara.
   const afterimagePass = new AfterimagePass(0.86);
   composer.addPass(afterimagePass);
 
-  // Entorno HDRI procedural (sin archivos externos): da reflejos suaves y
-  // realistas a los materiales físicos de los planetas (PMREM + RoomEnvironment).
   const pmremGenerator = new THREE.PMREMGenerator(renderer);
   scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
   pmremGenerator.dispose();
@@ -589,7 +557,6 @@ function createStarfield() {
     positions[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
     positions[i * 3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
     positions[i * 3 + 2] = radius * Math.cos(phi);
-    // Tamaños variados: la mayoría diminutas, algunas notablemente más grandes
     sizes[i] = Math.random() < 0.08 ? THREE.MathUtils.randFloat(2.2, 3.6) : THREE.MathUtils.randFloat(0.6, 1.6);
     twinklePhase[i] = Math.random() * Math.PI * 2;
     twinkleSpeed[i] = THREE.MathUtils.randFloat(0.6, 2.2);
@@ -601,9 +568,6 @@ function createStarfield() {
   geometry.setAttribute('aPhase', new THREE.BufferAttribute(twinklePhase, 1));
   geometry.setAttribute('aSpeed', new THREE.BufferAttribute(twinkleSpeed, 1));
 
-  // Shader propio (en vez de PointsMaterial) para poder variar tamaño y
-  // opacidad de cada estrella de forma individual: así el campo de estrellas
-  // "titila" de verdad en vez de parpadear todo junto.
   const material = new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
@@ -658,8 +622,6 @@ function makeGlowTexture(colorHex) {
 let nebulaGroup, spaceDust;
 
 function createNebulae() {
-  // Nebulosas azules y violetas: sprites grandes semitransparentes, agrupadas
-  // para poder moverlas juntas (parallax + respiración) desde animate().
   nebulaGroup = new THREE.Group();
   const nebulaConfigs = [
     { color: 'rgba(80,110,220,0.35)', pos: [-90, 30, -160], scale: 220 },
@@ -681,8 +643,6 @@ function createNebulae() {
   });
   scene.add(nebulaGroup);
 
-  // Polvo espacial animado: puntos pequeños flotando cerca del centro, con
-  // una deriva de rotación muy lenta para que nunca se sienta estático.
   const dustCount = 800;
   const dustPositions = new Float32Array(dustCount * 3);
   for (let i = 0; i < dustCount; i++) {
@@ -723,14 +683,11 @@ function createSun() {
   sunGroup.add(sunMesh);
   INTERACTIVE_OBJECTS.push(sunMesh);
 
-  // Resplandor (sprite) detrás del sol
   const glowTexture = makeGlowTexture('rgba(255,214,150,0.9)');
   sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture, transparent: true, depthWrite: false }));
   sunGlow.scale.set(16, 16, 1);
   sunGroup.add(sunGlow);
 
-  // Corona solar: dos capas superpuestas que rotan a distinta velocidad,
-  // dando la sensación de una corona viva en vez de un halo estático.
   const coronaTexture = makeGlowTexture('rgba(255,190,120,0.55)');
   sunCoronaLayers = [0, 1].map((i) => {
     const layer = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -748,7 +705,6 @@ function createSun() {
     return layer;
   });
 
-  // Partículas girando alrededor del sol (ondas de energía)
   const ringCount = 260;
   const ringPositions = new Float32Array(ringCount * 3);
   for (let i = 0; i < ringCount; i++) {
@@ -768,8 +724,6 @@ function createSun() {
   scene.add(sunGroup);
 }
 
-// Ondas de energía expansivas: un anillo que crece y se desvanece, como un
-// pulso solar. Se lanza periódicamente desde el loop de animación.
 const sunEnergyWaves = [];
 let sunNextWaveAt = 2;
 function spawnSunEnergyWave() {
@@ -790,14 +744,7 @@ function spawnSunEnergyWave() {
 
 /* ---------------------------------------------------------------------
    TEXTURAS PROCEDURALES DE PLANETAS
-   No usamos archivos de imagen externos: cada superficie, cada mapa de
-   relieve (bump) y cada halo se generan con canvas 2D en tiempo de
-   carga. Esto mantiene el proyecto autocontenido y nos permite darle a
-   cada planeta una identidad visual única sin depender de assets.
    --------------------------------------------------------------------- */
-
-// Ruido simple en escala de grises, reutilizado como base de relieve (bump)
-// para todos los planetas, con distinta escala/densidad según el mundo.
 function generateBumpTexture({ size = 512, blobCount = 260, minR = 4, maxR = 22, base = '#808080' } = {}) {
   const c = document.createElement('canvas');
   c.width = c.height = size;
@@ -822,7 +769,6 @@ function generateBumpTexture({ size = 512, blobCount = 260, minR = 4, maxR = 22,
   return tex;
 }
 
-// Planeta 1 — "Tu sonrisa": superficie cristalina con grietas luminosas.
 function generateCrystalTexture(baseColor, glowColor) {
   const size = 512;
   const c = document.createElement('canvas');
@@ -835,7 +781,6 @@ function generateCrystalTexture(baseColor, glowColor) {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
 
-  // Facetas cristalinas suaves (polígonos translúcidos)
   for (let i = 0; i < 40; i++) {
     const cx = Math.random() * size;
     const cy = Math.random() * size;
@@ -853,7 +798,6 @@ function generateCrystalTexture(baseColor, glowColor) {
     ctx.fill();
   }
 
-  // Grietas luminosas: líneas quebradas brillantes
   for (let i = 0; i < 10; i++) {
     let x = Math.random() * size;
     let y = Math.random() * size;
@@ -876,7 +820,6 @@ function generateCrystalTexture(baseColor, glowColor) {
   return new THREE.CanvasTexture(c);
 }
 
-// Planeta 4 — "Mi paz": nubes suaves sobre atmósfera azul profunda.
 function generateCloudsTexture(baseColor) {
   const size = 512;
   const c = document.createElement('canvas');
@@ -910,7 +853,6 @@ function generateCloudsTexture(baseColor) {
   return new THREE.CanvasTexture(c);
 }
 
-// Planeta 3 — "Magia": brillo interno con pequeñas motas encantadas.
 function generateMagicTexture(baseColor, glowColor) {
   const size = 512;
   const c = document.createElement('canvas');
@@ -938,7 +880,6 @@ function generateMagicTexture(baseColor, glowColor) {
   return new THREE.CanvasTexture(c);
 }
 
-// Planeta 5 — "Destino": degradado dorado-violeta con líneas de energía.
 function generateDestinyTexture(colorA, colorB, glowColor) {
   const size = 512;
   const c = document.createElement('canvas');
@@ -966,7 +907,6 @@ function generateDestinyTexture(colorA, colorB, glowColor) {
   return new THREE.CanvasTexture(c);
 }
 
-// Planeta 6 — "Siempre": azul profundo con estrellas doradas atrapadas.
 function generateHeavenlyTexture(baseColor, glowColor) {
   const size = 512;
   const c = document.createElement('canvas');
@@ -996,8 +936,6 @@ function generateHeavenlyTexture(baseColor, glowColor) {
 
 /* ---------------------------------------------------------------------
    DATOS DE LOS PLANETAS
-   Paleta general: azul profundo, azul celeste, violeta, dorado, blanco.
-   Sin colores neón. Cada planeta define su propia identidad visual.
    --------------------------------------------------------------------- */
 const PLANETS_DATA = [
   {
@@ -1136,7 +1074,6 @@ function createPlanets() {
     orbitGroup.userData.speed = data.speed;
     orbitGroup.rotation.y = Math.random() * Math.PI * 2;
 
-    // --- Textura y material físico único según la identidad del planeta ---
     const baseColorObj = new THREE.Color(data.color);
     const lightColor = baseColorObj.clone().lerp(new THREE.Color(0xffffff), 0.35).getStyle();
     const darkColor = baseColorObj.clone().lerp(new THREE.Color(0x000000), 0.45).getStyle();
@@ -1191,7 +1128,7 @@ function createPlanets() {
       type: 'planet',
       data,
       baseScale: 1,
-      hoverT: 0,          // progreso de la transición de hover (0 → 1), dura ~0.5s
+      hoverT: 0,
       isHovered: false,
       floatPhase: Math.random() * Math.PI * 2,
       floatSpeed: 0.4 + Math.random() * 0.3,
@@ -1202,7 +1139,6 @@ function createPlanets() {
     orbitGroup.add(planetMesh);
     INTERACTIVE_OBJECTS.push(planetMesh);
 
-    // Halo de luz propio, con color acorde a la identidad del planeta
     const haloTexture = makeGlowTexture(data.haloColor);
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({
       map: haloTexture,
@@ -1216,14 +1152,10 @@ function createPlanets() {
     planetMesh.add(halo);
     planetMesh.userData.halo = halo;
 
-    // Partículas orbitando de forma continua (identidad propia por planeta)
     const orbitParticles = createOrbitingParticles(data);
     planetMesh.add(orbitParticles);
     planetMesh.userData.orbitParticles = orbitParticles;
 
-    // --- Detalles específicos por planeta ---
-
-    // Planeta 2 "Nuestro tiempo": anillos elegantes con pequeñas estrellas atrapadas
     if (data.rings) {
       const ringGeo = new THREE.RingGeometry(data.radius * 1.6, data.radius * 2.4, 64);
       const ringMat = new THREE.MeshPhysicalMaterial({
@@ -1239,7 +1171,6 @@ function createPlanets() {
       ring.rotation.x = Math.PI / 2.4;
       planetMesh.add(ring);
 
-      // Estrellas diminutas atrapadas dentro del anillo
       const trappedCount = 60;
       const trappedPos = new Float32Array(trappedCount * 3);
       for (let i = 0; i < trappedCount; i++) {
@@ -1260,7 +1191,6 @@ function createPlanets() {
       planetMesh.userData.trappedStars = trappedStars;
     }
 
-    // Planeta 3 "Magia": pequeña nebulosa envolvente
     if (data.nebula) {
       const nebulaTex = makeGlowTexture('rgba(217,178,106,0.4)');
       const nebulaSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: nebulaTex, transparent: true, depthWrite: false, opacity: 0.5 }));
@@ -1270,8 +1200,6 @@ function createPlanets() {
       planetMesh.userData.nebulaSprite = nebulaSprite;
     }
 
-    // Atmósfera translúcida (efecto Fresnel simplificado): todos los planetas
-    // la tienen, con más presencia en "Mi paz" para reforzar su calma.
     {
       const atmoScale = data.identity === 'peace' ? 1.14 : 1.08;
       const atmoOpacity = data.identity === 'peace' ? 0.18 : 0.1;
@@ -1291,7 +1219,6 @@ function createPlanets() {
       planetMesh.userData.atmosphere = atmosphere;
     }
 
-    // Planeta 5 "Destino": dos lunas con órbitas visibles y líneas de energía
     if (data.moons) {
       planetMesh.userData.moonOrbits = [];
       planetMesh.userData.energyLineObjs = [];
@@ -1308,14 +1235,12 @@ function createPlanets() {
         planetMesh.add(moonOrbit);
         planetMesh.userData.moonOrbits.push(moonOrbit);
 
-        // Órbita visible: anillo muy fino
         const orbitLineGeo = new THREE.RingGeometry(moonDist - 0.01, moonDist + 0.01, 64);
         const orbitLineMat = new THREE.MeshBasicMaterial({ color: data.accentColor, transparent: true, opacity: 0.25, side: THREE.DoubleSide });
         const orbitLine = new THREE.Mesh(orbitLineGeo, orbitLineMat);
         orbitLine.rotation.copy(moonOrbit.rotation);
         planetMesh.add(orbitLine);
 
-        // Pequeña línea de energía entre el planeta y la luna
         if (data.energyLines) {
           const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), moon.position.clone()]);
           const lineMat = new THREE.LineBasicMaterial({ color: data.accentColor, transparent: true, opacity: 0.4 });
@@ -1326,7 +1251,6 @@ function createPlanets() {
       }
     }
 
-    // Planeta 6 "Siempre": corazón formado por partículas doradas orbitando
     if (data.heart) {
       const heartOrbit = new THREE.Group();
       heartOrbit.userData.speed = 0.6;
@@ -1335,7 +1259,7 @@ function createPlanets() {
       heartPts.forEach((p, i) => {
         heartPositions[i * 3] = p.x;
         heartPositions[i * 3 + 1] = p.y;
-        heartPositions[i * 3 + 2] = 0; 
+        heartPositions[i * 3 + 2] = 0;
       });
       const heartGeo = new THREE.BufferGeometry();
       heartGeo.setAttribute('position', new THREE.BufferAttribute(heartPositions, 3));
@@ -1347,7 +1271,6 @@ function createPlanets() {
       planetMesh.add(heartOrbit);
       planetMesh.userData.heartOrbit = heartOrbit;
 
-      // Aura brillante alrededor del corazón
       const auraTex = makeGlowTexture('rgba(217,178,106,0.6)');
       const aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: auraTex, transparent: true, depthWrite: false, opacity: 0.6 }));
       aura.scale.set(data.radius * 1.8, data.radius * 1.8, 1);
@@ -1360,8 +1283,6 @@ function createPlanets() {
   });
 }
 
-// Genera partículas orbitando continuamente alrededor de un planeta;
-// su cantidad y color varían para que cada mundo se sienta distinto.
 function createOrbitingParticles(data) {
   const count = data.identity === 'magic' ? 55 : 30;
   const positions = new Float32Array(count * 3);
@@ -1382,8 +1303,6 @@ function createOrbitingParticles(data) {
   return points;
 }
 
-// Curva paramétrica de corazón, usada para distribuir partículas doradas
-// en el planeta "Siempre".
 function generateHeartParticlePoints(count, scale) {
   const points = [];
   for (let i = 0; i < count; i++) {
@@ -1407,7 +1326,7 @@ function startUniverse() {
 
 function updateCameraFlight(delta) {
   if (!flyingToSun) return;
-  cameraFlightT += delta * 0.12; // duración del vuelo
+  cameraFlightT += delta * 0.12;
   const t = Math.min(cameraFlightT, 1);
   const eased = easeInOutCubic(t);
 
@@ -1453,7 +1372,6 @@ function onPointerClick() {
 function handleSelection() {
   if (flyingToSun || sunFocused || selectedPlanet) return;
 
-  // Primero comprueba si se hizo clic sobre una estrella fugaz (todas son clicables)
   raycaster.setFromCamera(mouse, camera);
   raycaster.params.Points.threshold = 1.2;
   const starHits = raycaster.intersectObjects(shootingStarsClickable, false);
@@ -1468,7 +1386,6 @@ function handleSelection() {
     return;
   }
 
-  // Luego comprueba sol y planetas
   raycaster.params.Points.threshold = 1;
   const hits = raycaster.intersectObjects(INTERACTIVE_OBJECTS, false);
   if (hits.length === 0) return;
@@ -1490,7 +1407,6 @@ function focusSun() {
   bokehPass.uniforms.focus.value = 7;
   playWhooshSound();
 
-  // Vuelo de acercamiento al sol
   animateCameraTo(new THREE.Vector3(0, 1.5, 7), new THREE.Vector3(0, 0, 0), 1600, () => {
     setTimeout(showPortal, 400);
   });
@@ -1510,7 +1426,6 @@ function focusPlanet(planetMesh) {
   bokehPass.uniforms.focus.value = camTarget.distanceTo(worldPos);
 
   animateCameraTo(camTarget, worldPos, 1300, () => {
-    // Miles de partículas salen del planeta antes de abrir su pequeño mundo
     burstIntoParticles(worldPos, planetMesh.userData.data.accentColor || planetMesh.userData.data.color, 260, 2.6, 0.05);
     setTimeout(() => openPlanetCinematic(planetMesh), 500);
   });
@@ -1551,7 +1466,6 @@ function dimUniverse(active, targetOpacity = 0.5) {
   requestAnimationFrame(step);
 }
 
-/* Cierre del panel de planeta: vuelve la cámara a una vista general */
 document.addEventListener('DOMContentLoaded', () => {
   const closePlanetBtn = document.getElementById('close-planet-btn');
   closePlanetBtn.addEventListener('click', () => {
@@ -1574,11 +1488,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
 /* =====================================================================
    6b. ESCENA CINEMATOGRÁFICA DE APERTURA DE PLANETAS
-   Cada planeta abre su propio "pequeño mundo": una ilustración animada
-   (dibujada con canvas 2D — no generamos imágenes externas, así que la
-   estética es de ilustración vectorial suave, no fotografía), un sonido
-   ambiental sintetizado y un mensaje que aparece línea por línea con
-   efecto máquina de escribir.
    ===================================================================== */
 let planetSceneRafId = null;
 let planetSceneState = null;
@@ -1608,7 +1517,7 @@ function openPlanetCinematic(planetMesh) {
 
   const startTime = performance.now();
   function loop(now) {
-    if (token !== planetSceneToken) return; // se cerró o se abrió otro planeta
+    if (token !== planetSceneToken) return;
     const t = (now - startTime) / 1000;
     drawPlanetScene(data.identity, planetSceneCtx, planetSceneCanvasEl.width, planetSceneCanvasEl.height, t, planetSceneState);
     planetSceneRafId = requestAnimationFrame(loop);
@@ -1619,7 +1528,7 @@ function openPlanetCinematic(planetMesh) {
 }
 
 function closePlanetCinematic() {
-  planetSceneToken++; // invalida cualquier loop o secuencia de texto en curso
+  planetSceneToken++;
   document.getElementById('planet-scene').classList.add('hidden');
   if (planetSceneRafId) cancelAnimationFrame(planetSceneRafId);
   planetSceneRafId = null;
@@ -1639,15 +1548,14 @@ window.addEventListener('resize', () => {
   }
 });
 
-// Reproduce varias líneas en secuencia, cada una con efecto máquina de escribir
 async function playLineSequence(el, lines, token) {
-  el.innerHTML = "";
+  el.innerHTML = '';
 
   for (const line of lines) {
     if (token !== planetSceneToken) return;
 
-    const lineElement = document.createElement("div");
-    lineElement.className = "planet-line";
+    const lineElement = document.createElement('div');
+    lineElement.className = 'planet-line';
 
     el.appendChild(lineElement);
 
@@ -1656,13 +1564,13 @@ async function playLineSequence(el, lines, token) {
     await wait(1100);
   }
 
-  el.classList.add("finished");
+  el.classList.add('finished');
 }
-/* --- Estado inicial de partículas por escena (se crea una sola vez al abrir) --- */
+
 function createPlanetSceneState(identity, w, h) {
   const rand = (min, max) => min + Math.random() * (max - min);
   switch (identity) {
-    case 'crystal': // Tu sonrisa: pradera, flores y mariposas al amanecer
+    case 'crystal':
       return {
         flowers: Array.from({ length: 44 }, () => ({
           x: Math.random() * w,
@@ -1679,26 +1587,26 @@ function createPlanetSceneState(identity, w, h) {
           flap: Math.random() * Math.PI * 2,
         })),
       };
-    case 'time': // Nuestro tiempo: reloj antiguo y arena cayendo
+    case 'time':
       return {
         sand: Array.from({ length: 90 }, () => ({ y: Math.random(), speed: rand(0.12, 0.28), x: rand(-5, 5) })),
         stars: Array.from({ length: 70 }, () => ({ x: Math.random() * w, y: Math.random() * h * 0.55, r: rand(0.5, 1.6), phase: Math.random() * Math.PI * 2 })),
       };
-    case 'magic': // Magia: bosque encantado con luciérnagas
+    case 'magic':
       return {
         fireflies: Array.from({ length: 34 }, () => ({ x: Math.random() * w, y: h * 0.35 + Math.random() * h * 0.55, phase: Math.random() * Math.PI * 2, speed: rand(0.3, 0.7), driftX: rand(-14, 14), driftY: rand(-10, 10) })),
         dust: Array.from({ length: 60 }, () => ({ angle: Math.random() * Math.PI * 2, radius: rand(40, Math.min(w, h) * 0.35), speed: rand(0.05, 0.15) })),
       };
-    case 'peace': // Mi paz: lago, montañas y nubes
+    case 'peace':
       return {
         clouds: Array.from({ length: 6 }, () => ({ x: Math.random() * w, y: h * (0.1 + Math.random() * 0.18), scale: rand(0.7, 1.5), speed: rand(6, 14) })),
         grass: Array.from({ length: 60 }, () => ({ x: Math.random() * w, phase: Math.random() * Math.PI * 2 })),
       };
-    case 'destiny': // Destino: dos estrellas que terminan uniéndose
+    case 'destiny':
       return {
         stars: Array.from({ length: 80 }, () => ({ x: Math.random() * w, y: Math.random() * h, r: rand(0.5, 1.6), phase: Math.random() * Math.PI * 2 })),
       };
-    case 'forever': // Siempre: árbol bajo un cielo estrellado, con lluvia de estrellas y un corazón
+    case 'forever':
       return {
         stars: Array.from({ length: 100 }, () => ({ x: Math.random() * w, y: Math.random() * h * 0.75, r: rand(0.5, 1.7), phase: Math.random() * Math.PI * 2 })),
         meteors: Array.from({ length: 5 }, () => ({ x: rand(0, w), y: rand(0, h * 0.4), speed: rand(260, 420), delay: rand(0, 6), length: rand(60, 110) })),
@@ -1721,7 +1629,6 @@ function drawPlanetScene(identity, ctx, w, h, t, state) {
   }
 }
 
-// Tu sonrisa: pradera al amanecer, flores meciéndose y mariposas
 function drawMeadowScene(ctx, w, h, t, state) {
   const sky = ctx.createLinearGradient(0, 0, 0, h);
   sky.addColorStop(0, '#1c2b52');
@@ -1731,7 +1638,6 @@ function drawMeadowScene(ctx, w, h, t, state) {
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, h);
 
-  // Resplandor del amanecer
   const sunY = h * 0.66;
   const glow = ctx.createRadialGradient(w / 2, sunY, 0, w / 2, sunY, w * 0.35);
   glow.addColorStop(0, 'rgba(255,224,170,0.9)');
@@ -1741,7 +1647,6 @@ function drawMeadowScene(ctx, w, h, t, state) {
   ctx.arc(w / 2, sunY, w * 0.35, 0, Math.PI * 2);
   ctx.fill();
 
-  // Pradera
   ctx.fillStyle = '#1a2f22';
   ctx.beginPath();
   ctx.moveTo(0, h * 0.62);
@@ -1751,7 +1656,6 @@ function drawMeadowScene(ctx, w, h, t, state) {
   ctx.closePath();
   ctx.fill();
 
-  // Flores meciéndose con el viento
   state.flowers.forEach((f) => {
     const sway = Math.sin(t * 0.9 + f.phase) * 0.35;
     ctx.save();
@@ -1771,7 +1675,6 @@ function drawMeadowScene(ctx, w, h, t, state) {
     ctx.restore();
   });
 
-  // Mariposas volando lentamente
   state.butterflies.forEach((b) => {
     const x = b.baseX + Math.sin(t * b.speed + b.phase) * 60;
     const y = b.baseY + Math.sin(t * b.speed * 1.7 + b.phase) * 24;
@@ -1789,7 +1692,6 @@ function drawMeadowScene(ctx, w, h, t, state) {
   });
 }
 
-// Nuestro tiempo: reloj antiguo con arena cayendo, sobre un cielo de constelaciones
 function drawClockScene(ctx, w, h, t, state) {
   ctx.fillStyle = '#160f2a';
   ctx.fillRect(0, 0, w, h);
@@ -1805,7 +1707,6 @@ function drawClockScene(ctx, w, h, t, state) {
 
   const cx = w * 0.5, cy = h * 0.42, r = Math.min(w, h) * 0.16;
 
-  // Esfera del reloj
   ctx.strokeStyle = 'rgba(217,178,106,0.85)';
   ctx.lineWidth = 3;
   ctx.beginPath();
@@ -1820,7 +1721,6 @@ function drawClockScene(ctx, w, h, t, state) {
     ctx.lineWidth = 2;
     ctx.stroke();
   }
-  // Agujas girando muy lentamente
   const hourAngle = t * 0.05;
   const minAngle = t * 0.3;
   ctx.strokeStyle = '#f4f2ec';
@@ -1835,7 +1735,6 @@ function drawClockScene(ctx, w, h, t, state) {
   ctx.lineTo(cx + Math.cos(minAngle) * r * 0.72, cy + Math.sin(minAngle) * r * 0.72);
   ctx.stroke();
 
-  // Reloj de arena que nunca termina de caer
   const hgX = w * 0.5, hgTop = cy + r + 40, hgH = h * 0.22, hgW = r * 0.6;
   ctx.strokeStyle = 'rgba(217,178,106,0.6)';
   ctx.lineWidth = 2;
@@ -1868,7 +1767,6 @@ function drawClockScene(ctx, w, h, t, state) {
   });
 }
 
-// Magia: bosque encantado con luciérnagas y polvo mágico girando
 function drawForestScene(ctx, w, h, t, state) {
   const sky = ctx.createLinearGradient(0, 0, 0, h);
   sky.addColorStop(0, '#0e1030');
@@ -1876,7 +1774,6 @@ function drawForestScene(ctx, w, h, t, state) {
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, h);
 
-  // Siluetas de árboles
   const treeCount = 7;
   for (let i = 0; i < treeCount; i++) {
     const tx = (i / (treeCount - 1)) * w;
@@ -1891,7 +1788,6 @@ function drawForestScene(ctx, w, h, t, state) {
     ctx.fill();
   }
 
-  // Polvo mágico girando lentamente alrededor del centro
   const cx = w / 2, cy = h * 0.5;
   ctx.fillStyle = 'rgba(217,178,106,0.55)';
   state.dust.forEach((d) => {
@@ -1903,7 +1799,6 @@ function drawForestScene(ctx, w, h, t, state) {
     ctx.fill();
   });
 
-  // Luciérnagas parpadeando
   state.fireflies.forEach((f) => {
     const x = f.x + Math.sin(t * f.speed + f.phase) * f.driftX;
     const y = f.y + Math.cos(t * f.speed + f.phase) * f.driftY;
@@ -1917,7 +1812,6 @@ function drawForestScene(ctx, w, h, t, state) {
   ctx.globalAlpha = 1;
 }
 
-// Mi paz: lago, montañas y nubes moviéndose despacio
 function drawLakeScene(ctx, w, h, t, state) {
   const sky = ctx.createLinearGradient(0, 0, 0, h * 0.6);
   sky.addColorStop(0, '#274a86');
@@ -1925,7 +1819,6 @@ function drawLakeScene(ctx, w, h, t, state) {
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, h * 0.6);
 
-  // Montañas en capas (profundidad)
   const layers = [
     { color: '#2c3f66', y: h * 0.42, amp: 40 },
     { color: '#1c2c4d', y: h * 0.5, amp: 55 },
@@ -1943,7 +1836,6 @@ function drawLakeScene(ctx, w, h, t, state) {
     ctx.fill();
   });
 
-  // Lago con reflejo
   const lake = ctx.createLinearGradient(0, h * 0.6, 0, h);
   lake.addColorStop(0, '#3a5a86');
   lake.addColorStop(1, '#12203a');
@@ -1958,7 +1850,6 @@ function drawLakeScene(ctx, w, h, t, state) {
     ctx.stroke();
   }
 
-  // Nubes desplazándose muy despacio
   state.clouds.forEach((c) => {
     c.x = (c.x + c.speed * 0.016) % (w + 200);
     const x = c.x - 100;
@@ -1971,7 +1862,6 @@ function drawLakeScene(ctx, w, h, t, state) {
     }
   });
 
-  // Pasto en primer plano, moviéndose con la brisa
   ctx.strokeStyle = 'rgba(20,60,40,0.7)';
   ctx.lineWidth = 2;
   state.grass.forEach((g) => {
@@ -1983,7 +1873,6 @@ function drawLakeScene(ctx, w, h, t, state) {
   });
 }
 
-// Destino: dos estrellas que terminan uniéndose, con auroras suaves
 function drawDestinyScene(ctx, w, h, t, state) {
   ctx.fillStyle = '#0a0a1c';
   ctx.fillRect(0, 0, w, h);
@@ -1997,7 +1886,6 @@ function drawDestinyScene(ctx, w, h, t, state) {
   });
   ctx.globalAlpha = 1;
 
-  // Auroras: bandas translúcidas onduladas
   for (let i = 0; i < 3; i++) {
     ctx.beginPath();
     const baseY = h * (0.25 + i * 0.12);
@@ -2016,7 +1904,6 @@ function drawDestinyScene(ctx, w, h, t, state) {
     ctx.fill();
   }
 
-  // Dos estrellas que se acercan, se funden en una y el ciclo se repite
   const cycle = 8;
   const cycleT = (t % cycle) / cycle;
   const approach = Math.min(cycleT / 0.75, 1);
@@ -2046,7 +1933,6 @@ function drawDestinyScene(ctx, w, h, t, state) {
   }
 }
 
-// Siempre: árbol bajo un cielo estrellado, lluvia de estrellas y un corazón dorado
 function drawForeverScene(ctx, w, h, t, state) {
   ctx.fillStyle = '#05060f';
   ctx.fillRect(0, 0, w, h);
@@ -2060,7 +1946,6 @@ function drawForeverScene(ctx, w, h, t, state) {
   });
   ctx.globalAlpha = 1;
 
-  // Estrellas fugaces cayendo
   ctx.strokeStyle = 'rgba(244,242,236,0.8)';
   ctx.lineWidth = 2;
   state.meteors.forEach((m) => {
@@ -2078,7 +1963,6 @@ function drawForeverScene(ctx, w, h, t, state) {
   });
   ctx.globalAlpha = 1;
 
-  // Árbol silueta
   const treeX = w / 2, groundY = h * 0.86;
   ctx.fillStyle = '#0c1424';
   ctx.fillRect(treeX - 6, groundY - 90, 12, 90);
@@ -2086,7 +1970,6 @@ function drawForeverScene(ctx, w, h, t, state) {
   ctx.ellipse(treeX, groundY - 110, 70, 55, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Corazón formado lentamente por partículas doradas (aparece y se sostiene)
   const cycle = 6;
   const cycleT = (t % cycle) / cycle;
   const formT = easeInOutCubic(Math.min(cycleT / 0.5, 1));
@@ -2106,7 +1989,7 @@ function drawForeverScene(ctx, w, h, t, state) {
     ctx.arc(px, py, 1.6, 0, Math.PI * 2);
     ctx.fill();
   });
-  void hold; // (reservado para un posible brillo extra durante la pausa)
+  void hold;
 }
 
 /* =====================================================================
@@ -2115,7 +1998,6 @@ function drawForeverScene(ctx, w, h, t, state) {
 let portalSphere;
 
 function showPortal() {
-  // Esfera de cristal flotando frente a la cámara
   const geometry = new THREE.SphereGeometry(1.1, 32, 32);
   const material = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
@@ -2138,7 +2020,7 @@ function showPortal() {
 }
 
 async function hashDate(rawValue) {
-  const digitsOnly = rawValue.replace(/\D/g, ''); // normaliza a "DDMMAAAA"
+  const digitsOnly = rawValue.replace(/\D/g, '');
   const encoder = new TextEncoder();
   const data = encoder.encode(digitsOnly);
   const hashBuffer = await crypto.subtle.digest('SHA-256', data);
@@ -2151,25 +2033,18 @@ function setupPortalListeners() {
   const openBtn = document.getElementById('open-memories-btn');
   const errorEl = document.getElementById('portal-error');
 
-  // Formatea automáticamente como DD / MM / AAAA mientras escribe
-dateInput.addEventListener('input', (e) => {
-  let cursor = dateInput.selectionStart;
+  dateInput.addEventListener('input', () => {
+    let digits = dateInput.value.replace(/\D/g, '').slice(0, 8);
+    let formatted = digits;
+    if (digits.length > 4) {
+      formatted = `${digits.slice(0, 2)} / ${digits.slice(2, 4)} / ${digits.slice(4)}`;
+    } else if (digits.length > 2) {
+      formatted = `${digits.slice(0, 2)} / ${digits.slice(2)}`;
+    }
+    dateInput.value = formatted;
+    dateInput.setSelectionRange(formatted.length, formatted.length);
+  });
 
-  let digits = dateInput.value.replace(/\D/g, '').slice(0, 8);
-
-  let formatted = digits;
-
-  if (digits.length > 4) {
-    formatted = `${digits.slice(0, 2)} / ${digits.slice(2, 4)} / ${digits.slice(4)}`;
-  } else if (digits.length > 2) {
-    formatted = `${digits.slice(0, 2)} / ${digits.slice(2)}`;
-  }
-
-  dateInput.value = formatted;
-
-  // mantiene el cursor al final
-  dateInput.setSelectionRange(formatted.length, formatted.length);
-});
   async function attemptUnlock() {
     const hash = await hashDate(dateInput.value);
     if (hash === SECRET_DATE_HASH) {
@@ -2190,17 +2065,14 @@ dateInput.addEventListener('input', (e) => {
 function unlockPortal() {
   document.getElementById('portal-panel').classList.add('hidden');
 
-  // La esfera se rompe en partículas doradas
   if (portalSphere) {
     burstIntoParticles(portalSphere.position.clone());
     scene.remove(portalSphere);
     portalSphere = null;
   }
 
-  // El universo recupera su brillo
   dimUniverse(false, 1);
 
-  // La cámara continúa acercándose y aparece el modal principal
   animateCameraTo(camera.position.clone(), new THREE.Vector3(0, 0, 0), 900, () => {
     document.getElementById('memory-modal').classList.remove('hidden');
   });
@@ -2266,21 +2138,17 @@ function showFinalLetter() {
   letterScreen.classList.remove('hidden');
   spawnLetterParticles();
 
-  // Después de un tiempo de lectura, la carta desaparece y llega la escena final
-  document.getElementById("btn-finish-experience").addEventListener("click", () => {
-
-    letterScreen.style.opacity = "0";
-    letterScreen.style.transition = "opacity 2s ease";
+  document.getElementById('btn-finish-experience').addEventListener('click', () => {
+    letterScreen.style.opacity = '0';
+    letterScreen.style.transition = 'opacity 2s ease';
 
     setTimeout(() => {
-
-        letterScreen.classList.add("hidden");
-        showFinalStarScene();
-
+      letterScreen.classList.add('hidden');
+      showFinalStarScene();
     }, 2000);
+  });
+}
 
-});
-} 
 function spawnLetterParticles() {
   const container = document.getElementById('letter-particles');
   container.innerHTML = '';
@@ -2296,9 +2164,6 @@ function spawnLetterParticles() {
 
 /* =====================================================================
    9. ESTRELLA FUGAZ SECRETA + ESTRELLAS FUGACES AMBIENTALES
-   Todas las estrellas fugaces son clicables. La primera que aparece (a los
-   ~30s) lleva el mensaje "secreto" original; el resto muestra frases cortas
-   tomadas de un banco, sin repetir la misma dos veces seguidas.
    ===================================================================== */
 const SECRET_STAR_MESSAGE = 'Encontraste un secreto.\nGracias por seguir aquí.\nEso significa mucho para mí.';
 const SHOOTING_STAR_MESSAGES = [
@@ -2320,12 +2185,10 @@ function pickStarMessage() {
 }
 
 function scheduleShootingStar() {
-  // Estrellas fugaces aleatorias para ambientación
   setInterval(() => {
     if (!sunFocused && !selectedPlanet) spawnShootingStar(false);
   }, 7000 + Math.random() * 5000);
 
-  // La primera estrella "secreta" aparece a los ~30s
   setTimeout(() => {
     if (!sunFocused && !selectedPlanet) spawnShootingStar(true);
   }, 30000);
@@ -2358,7 +2221,6 @@ function spawnShootingStar(isSecret) {
   };
   scene.add(star);
 
-  // Todas las estrellas fugaces son clicables mientras cruzan el cielo
   shootingStarsClickable.push(star);
 
   const startTime = performance.now();
@@ -2386,7 +2248,7 @@ const shootingStarsClickable = [];
 function setupMusic() {
   const btn = document.getElementById('music-toggle');
   const audio = document.getElementById('bg-music');
-  audio.volume = 0.28; // volumen bajo, ambiente relajante
+  audio.volume = 0.28;
   let playing = false;
 
   btn.addEventListener('click', () => {
@@ -2402,15 +2264,12 @@ function setupMusic() {
 }
 
 /* =====================================================================
-   11. ESCENA FINAL: LAS ESTRELLAS FORMAN "ANELHI EVELYN" Y LUEGO UN CORAZÓN
+   11. ESCENA FINAL: "ANELHI EVELYN" → CORAZÓN, y luego
+       "Te amo, Evelyn" con un mundo de corazones rosados
    ===================================================================== */
-
-// Muestrea el texto dado sobre un canvas oculto y devuelve puntos {x,y}
-// (relativos al centro) tomados de los píxeles donde se dibujó el texto.
-// Así "escribimos" el nombre con partículas en vez de con una fuente plana.
 function sampleTextPoints(text, count, targetWidth) {
   const sampleCanvas = document.createElement('canvas');
-  const scale = 4; // súper-muestreo para un contorno más limpio
+  const scale = 4;
   const fontSize = 90;
   sampleCanvas.width = targetWidth * scale;
   sampleCanvas.height = fontSize * 1.6 * scale;
@@ -2456,26 +2315,28 @@ function showFinalStarScene() {
   window.addEventListener('resize', resize);
 
   const cx = () => w / 2;
-  const cy = () => h / 2 - 60;
+  // El corazón/nombre de partículas se dibuja SIEMPRE en el tercio superior
+  // de la pantalla (22% de la altura). El texto (cita, firma, botones) vive
+  // en .final-text-panel, que en CSS arranca recién a partir del 40% de la
+  // altura: así el corazón queda visible pero nunca tapa ninguna letra.
+  const cy = () => h * 0.22;
 
   const particleCount = 2000;
 
-  // Posiciones iniciales: estrellas dispersas por toda la pantalla
   const scatterPositions = Array.from({ length: particleCount }, () => ({
     x: (Math.random() - 0.5) * w,
-    y: (Math.random() - 0.5) * h,
+    y: (Math.random() - 0.5) * h * 0.6,
   }));
 
   const namePoints = sampleTextPoints('ANELHI EVELYN', particleCount, Math.min(w * 0.86, 900));
-  const heartPoints = generateHeartPoints(particleCount, 30);
+  const heartPoints = generateHeartPoints(particleCount, 28);
 
-  // Tres fases: 1) dispersión → nombre  2) el nombre permanece  3) nombre → corazón
   const T_GATHER = 2600;
   const T_HOLD = 2400;
   const T_MORPH = 2400;
-  const start = performance.now() + 1200; // pequeña espera antes de empezar
+  const start = performance.now() + 1200;
 
-  let signaturesShown = false;
+  let actionsShown = false;
 
   function drawFrame(now) {
     ctx.fillStyle = 'rgba(5,6,15,1)';
@@ -2528,22 +2389,17 @@ function showFinalStarScene() {
     }
     ctx.globalAlpha = 1;
 
-    if (mode === 'done' && !signaturesShown) {
-  signaturesShown = true;
+    if (mode === 'done' && !actionsShown) {
+      actionsShown = true;
+      document.getElementById('final-quote').classList.add('show');
+      setTimeout(() => {
+        document.getElementById('final-signature').classList.add('show');
+        setTimeout(() => {
+          document.getElementById('final-actions').classList.add('show');
+        }, 1500);
+      }, 500);
+    }
 
-  document.getElementById('final-quote').classList.add('show');
-  console.log("Firma mostrada");
-  console.log(document.getElementById('final-actions'));
-
-  setTimeout(() => {
-    document.getElementById('final-signature').classList.add('show');
-
-    setTimeout(() => {
-      document.getElementById('final-actions').classList.add('show');
-    }, 1500);
-
-  }, 500);
-}
     requestAnimationFrame(drawFrame);
   }
   requestAnimationFrame(drawFrame);
@@ -2560,6 +2416,139 @@ function generateHeartPoints(count, scale) {
   return points;
 }
 
+/* --- "Te amo, Evelyn" con un mundo de corazones rosados flotando --- */
+let loveHeartsCanvas = null;
+let loveHeartsCtx = null;
+let loveHeartsRafId = null;
+let loveHearts = [];
+let loveResizeListenerAdded = false;
+
+function resizeLoveHeartsCanvas() {
+  if (!loveHeartsCanvas) return;
+  loveHeartsCanvas.width = window.innerWidth;
+  loveHeartsCanvas.height = window.innerHeight;
+}
+
+function drawPinkHeart(ctx, x, y, size, alpha) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size / 16, size / 16);
+  ctx.beginPath();
+  ctx.moveTo(0, 4);
+  ctx.bezierCurveTo(0, 2, -2, 0, -6, 0);
+  ctx.bezierCurveTo(-12, 0, -12, 7, -12, 7);
+  ctx.bezierCurveTo(-12, 12, -7, 17, 0, 21);
+  ctx.bezierCurveTo(7, 17, 12, 12, 12, 7);
+  ctx.bezierCurveTo(12, 7, 12, 0, 6, 0);
+  ctx.bezierCurveTo(2, 0, 0, 2, 0, 4);
+  ctx.closePath();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = '#ff8fb3';
+  ctx.shadowColor = 'rgba(255,120,170,0.9)';
+  ctx.shadowBlur = 14 * (size / 16);
+  ctx.fill();
+  ctx.restore();
+}
+
+function startPinkHearts() {
+  loveHeartsCanvas = document.getElementById('love-hearts-canvas');
+  loveHeartsCtx = loveHeartsCanvas.getContext('2d');
+  resizeLoveHeartsCanvas();
+
+  if (!loveResizeListenerAdded) {
+    window.addEventListener('resize', resizeLoveHeartsCanvas);
+    loveResizeListenerAdded = true;
+  }
+
+  const w = loveHeartsCanvas.width, h = loveHeartsCanvas.height;
+  loveHearts = Array.from({ length: 90 }, () => {
+    const depth = Math.random(); // 0 = lejos y pequeño, 1 = cerca y grande (profundidad)
+    return {
+      x: Math.random() * w,
+      y: Math.random() * h,
+      depth,
+      size: 6 + depth * 22,
+      speed: 0.15 + depth * 0.5,
+      phase: Math.random() * Math.PI * 2,
+      swayAmp: 10 + Math.random() * 20,
+    };
+  });
+
+  const start = performance.now();
+  function loop(now) {
+    const t = (now - start) / 1000;
+    loveHeartsCtx.clearRect(0, 0, loveHeartsCanvas.width, loveHeartsCanvas.height);
+    loveHearts.forEach((p) => {
+      p.y -= p.speed * 0.5;
+      if (p.y < -30) {
+        p.y = loveHeartsCanvas.height + 30;
+        p.x = Math.random() * loveHeartsCanvas.width;
+      }
+      const swayX = p.x + Math.sin(t * 0.6 + p.phase) * p.swayAmp;
+      drawPinkHeart(loveHeartsCtx, swayX, p.y, p.size, 0.25 + p.depth * 0.55);
+    });
+    loveHeartsRafId = requestAnimationFrame(loop);
+  }
+  loveHeartsRafId = requestAnimationFrame(loop);
+}
+
+function stopPinkHearts() {
+  if (loveHeartsRafId) cancelAnimationFrame(loveHeartsRafId);
+  loveHeartsRafId = null;
+  if (loveHeartsCtx && loveHeartsCanvas) {
+    loveHeartsCtx.clearRect(0, 0, loveHeartsCanvas.width, loveHeartsCanvas.height);
+  }
+  loveHearts = [];
+}
+
+// "❌ Cerrar experiencia" ya NO cierra la pestaña: oculta la escena final y
+// muestra la pantalla romántica "Te amo, Evelyn" con corazones rosados.
+function showLoveScreen() {
+  const finalScene = document.getElementById('final-star-scene');
+  finalScene.classList.add('hidden');
+
+  const loveScreen = document.getElementById('love-final-screen');
+  loveScreen.classList.remove('hidden');
+  requestAnimationFrame(() => loveScreen.classList.add('visible'));
+
+  startPinkHearts();
+  playChimeSound();
+}
+
+// "🌌 Volver al universo" (dentro de la pantalla de corazones rosados):
+// oculta esa pantalla, detiene los corazones y restaura el universo 3D
+// exactamente como cuando se cierra el panel de un planeta.
+function hideLoveScreenAndReturnToUniverse() {
+  playClickSound();
+
+  const loveScreen = document.getElementById('love-final-screen');
+  loveScreen.classList.remove('visible');
+  setTimeout(() => {
+    loveScreen.classList.add('hidden');
+    stopPinkHearts();
+  }, 1600);
+
+  const canvas = document.getElementById('scene-canvas');
+  canvas.style.transition = 'opacity 1.6s ease';
+  canvas.style.opacity = '1';
+  canvas.style.pointerEvents = 'auto';
+
+  sunFocused = false;
+  selectedPlanet = null;
+  sceneRenderPaused = false;
+  dimUniverse(false, 1);
+  if (bokehPass) bokehPass.enabled = false;
+  if (controls) {
+    controls.enabled = true;
+    controls.autoRotate = true;
+  }
+  if (renderer) {
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+  animateCameraTo(new THREE.Vector3(0, 6, 22), new THREE.Vector3(0, 0, 0), 1400);
+}
+
 /* =====================================================================
    LOOP DE ANIMACIÓN
    ===================================================================== */
@@ -2568,16 +2557,11 @@ function animate() {
   const delta = clock.getDelta();
   const elapsed = clock.getElapsedTime();
 
-  // Mientras se muestra el "pequeño mundo" de un planeta (canvas 2D a pantalla
-  // completa), no hace falta seguir renderizando la escena 3D de fondo.
   if (sceneRenderPaused) return;
 
   updateCameraFlight(delta);
   if (controls.enabled) controls.update();
 
-  // Hover sobre objetos interactivos: se calcula primero para que el sol y
-  // los planetas puedan combinar su propia animación (pulso, flotación) con
-  // el estado de hover en el mismo frame. La transición completa dura ~0.5s.
   if (!flyingToSun && !sunFocused && !selectedPlanet) {
     raycaster.setFromCamera(mouse, camera);
     const hits = raycaster.intersectObjects(INTERACTIVE_OBJECTS, false);
@@ -2588,7 +2572,6 @@ function animate() {
       const isHover = obj === hoveredObj;
       const wasHovered = obj.userData.isHovered;
 
-      // Ráfaga de partículas al entrar en hover (sol o planeta)
       if (isHover && !wasHovered) {
         const worldPos = new THREE.Vector3();
         obj.getWorldPosition(worldPos);
@@ -2597,7 +2580,6 @@ function animate() {
       }
       obj.userData.isHovered = isHover;
 
-      // hoverT avanza/retrocede a una velocidad tal que la transición dura ~0.5s
       const hoverSpeed = delta / 0.5;
       obj.userData.hoverT = THREE.MathUtils.clamp(
         obj.userData.hoverT + (isHover ? hoverSpeed : -hoverSpeed),
@@ -2605,7 +2587,6 @@ function animate() {
         1
       );
 
-      // Aumenta ligeramente el brillo emisivo durante el hover
       if (obj.material && obj.material.emissiveIntensity !== undefined) {
         const baseIntensity = obj.userData.data ? obj.userData.data.emissiveIntensity : 1.4;
         obj.material.emissiveIntensity = baseIntensity + obj.userData.hoverT * 0.6;
@@ -2613,7 +2594,6 @@ function animate() {
     });
   }
 
-  // Rotación del sol y pulso sutil, combinado con el aumento de tamaño por hover
   if (sunMesh) {
     sunMesh.rotation.y += delta * 0.08;
     sunParticles.rotation.y += delta * 0.15;
@@ -2621,7 +2601,6 @@ function animate() {
     const hoverBoost = 1 + 0.1 * sunMesh.userData.hoverT;
     sunMesh.scale.setScalar(sunMesh.userData.baseScale * pulse * hoverBoost);
 
-    // Corona: rotación lenta en direcciones opuestas + brillo extra en hover
     sunCoronaLayers.forEach((layer) => {
       layer.material.rotation += delta * layer.userData.spinSpeed;
       const breathe = 1 + Math.sin(elapsed * 0.7 + layer.userData.spinSpeed * 10) * 0.05;
@@ -2629,7 +2608,6 @@ function animate() {
       layer.material.opacity = (layer.userData.baseScale > 10 ? 0.25 : 0.35) + sunMesh.userData.hoverT * 0.25;
     });
 
-    // Ondas de energía: crecen y se desvanecen, se lanzan cada ~3.5s
     sunNextWaveAt -= delta;
     if (sunNextWaveAt <= 0) {
       spawnSunEnergyWave();
@@ -2652,26 +2630,19 @@ function animate() {
     }
   }
 
-  // Traslación, rotación y "vida" de cada planeta
   planetGroups.forEach((group) => {
     group.rotation.y += delta * group.userData.speed * 0.15;
     const planetMesh = group.children[0];
     const pd = planetMesh.userData;
 
     planetMesh.rotation.y += delta * 0.3;
-
-    // Escala combinada: base + aumento de ~10% durante el hover (transición de 0.5s)
     planetMesh.scale.setScalar(pd.baseScale * (1 + 0.1 * pd.hoverT));
-
-    // Flotación muy ligera usando una función seno (vida propia del planeta)
     planetMesh.position.y = Math.sin(elapsed * pd.floatSpeed + pd.floatPhase) * pd.floatAmplitude;
 
-    // Halo: pulso suave de opacidad
     if (pd.halo) {
       pd.halo.material.opacity = 0.4 + Math.sin(elapsed * 1.2 + pd.floatPhase) * 0.12 + (pd.isHovered ? 0.25 * pd.hoverT : 0);
     }
 
-    // Partículas orbitando de forma continua
     if (pd.orbitParticles) {
       pd.orbitParticles.rotation.y += delta * pd.orbitParticles.userData.spinSpeed;
     }
@@ -2693,7 +2664,6 @@ function animate() {
       pd.heartOrbit.rotation.y += delta * pd.heartOrbit.userData.speed;
     }
 
-    // Emisión continua de pequeñas partículas (destellos), aleatoria por planeta
     pd.nextSparkleAt -= delta;
     if (pd.nextSparkleAt <= 0) {
       const worldPos = new THREE.Vector3();
@@ -2704,15 +2674,12 @@ function animate() {
     }
   });
 
-  // Titileo real del campo de estrellas (shader) + rotación casi imperceptible
   if (starfield) {
     starfield.rotation.y += delta * 0.002;
     starfield.material.uniforms.uTime.value = elapsed;
     starfield.material.uniforms.uOpacity.value = 0.9 * (0.3 + 0.7 * dimFactor.value);
   }
 
-  // El universo "respira": nebulosas con escala/opacidad pulsando muy lento,
-  // más un parallax sutil que sigue al puntero.
   if (nebulaGroup) {
     const parallaxX = THREE.MathUtils.clamp(mouse.x, -1, 1) * 3;
     const parallaxY = THREE.MathUtils.clamp(mouse.y, -1, 1) * 2;
@@ -2728,7 +2695,6 @@ function animate() {
     spaceDust.position.y = Math.sin(elapsed * 0.15) * 0.6;
   }
 
-  // Aplica el "apagado" del universo cuando se enfoca el sol o un planeta
   if (ambientLight) ambientLight.intensity = 0.6 * dimFactor.value;
 
   composer.render();
@@ -2750,37 +2716,17 @@ window.addEventListener('DOMContentLoaded', () => {
   setupPortalListeners();
   setupFinalLetterListener();
   setupMusic();
-});
-document.getElementById('btn-back-universe').addEventListener('click', () => {
 
-  const finalScene = document.getElementById('final-star-scene');
-
-  finalScene.classList.add('hidden');
-
-  // vuelve a mostrar el universo
-  const canvas = document.getElementById('scene-canvas');
-  canvas.style.opacity = '1';
-
-});
-
-document.getElementById('btn-back-universe').addEventListener('click', () => {
-
-  const finalScene = document.getElementById('final-star-scene');
-
-  finalScene.classList.add('hidden');
-
-  const canvas = document.getElementById('scene-canvas');
-
-  canvas.style.opacity = '1';
-  canvas.style.pointerEvents = 'auto';
-
-  // Restaurar interacción
-  if (controls) {
-    controls.enabled = true;
+  const closeExperienceBtn = document.getElementById('btn-close-experience');
+  if (closeExperienceBtn) {
+    closeExperienceBtn.addEventListener('click', () => {
+      playClickSound();
+      showLoveScreen();
+    });
   }
 
-  // Restaurar calidad
-  renderer.setPixelRatio(window.devicePixelRatio);
-  renderer.setSize(window.innerWidth, window.innerHeight);
-
+  const backUniverseBtn = document.getElementById('btn-back-universe');
+  if (backUniverseBtn) {
+    backUniverseBtn.addEventListener('click', hideLoveScreenAndReturnToUniverse);
+  }
 });

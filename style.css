@@ -12,6 +12,8 @@
   --color-white-soft: #f4f2ec;
   --color-gold: #d9b26a;
   --color-gold-soft: rgba(217, 178, 106, 0.5);
+  --color-pink: #ff8fb3;
+  --color-pink-soft: rgba(255, 143, 179, 0.55);
 
   --glass-bg: rgba(20, 22, 45, 0.35);
   --glass-border: rgba(244, 242, 236, 0.14);
@@ -39,7 +41,6 @@ html, body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Respeta preferencia de movimiento reducido */
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.001ms !important;
@@ -528,10 +529,22 @@ html, body {
 
 .letter-panel {
   position: relative;
+  top: 0;
+  left: 0;
+  transform: none;
   width: min(90vw, 560px);
   max-height: 82vh;
   overflow-y: auto;
   padding: 48px 40px;
+}
+
+.letter-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.6rem;
+  color: var(--color-gold);
+  text-align: center;
+  margin-bottom: 24px;
 }
 
 .letter-body {
@@ -551,8 +564,141 @@ html, body {
   margin-top: 28px;
 }
 
+.letter-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 35px;
+}
+
+.letter-btn {
+  padding: 14px 32px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: .5px;
+  cursor: pointer;
+  transition: all .35s ease;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, .35), inset 0 0 10px rgba(255, 255, 255, .05);
+}
+
+.letter-btn:hover {
+  transform: translateY(-3px) scale(1.03);
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.45);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .45), 0 0 18px rgba(255, 255, 255, .15);
+}
+
+.letter-btn:active {
+  transform: scale(.98);
+}
+
 /* =====================================================
-   ESCENA FINAL — ESTRELLA / CORAZÓN
+   CORAZÓN GALÁCTICO — CARTA FINAL
+   ===================================================== */
+.heart-image-container {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 25px auto 20px;
+  position: relative;
+  overflow: visible;
+}
+
+.galaxy-heart-svg {
+  width: 100%;
+  max-width: 450px;
+  height: auto;
+  overflow: visible;
+  animation: palpitar-galactico 3.5s ease-in-out infinite alternate;
+  display: block;
+  position: relative;
+  z-index: 1;
+}
+
+.star-path {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.outer-stars {
+  transform: scale(1);
+  animation: estrellas-exteriores 8s linear infinite;
+}
+
+.middle-stars {
+  transform: scale(0.92);
+  animation: estrellas-centro 5s linear infinite;
+}
+
+.inner-stars {
+  transform: scale(0.85);
+  animation: estrellas-interiores 10s linear infinite;
+}
+
+@keyframes palpitar-galactico {
+  0%   { transform: scale(0.98); opacity: 0.85; }
+  50%  { transform: scale(1.01); opacity: 0.95; }
+  100% { transform: scale(1.04); opacity: 1; }
+}
+
+@keyframes estrellas-exteriores {
+  from { stroke-dashoffset: 0; }
+  to   { stroke-dashoffset: -120; }
+}
+
+@keyframes estrellas-centro {
+  from { stroke-dashoffset: 0; }
+  to   { stroke-dashoffset: 80; }
+}
+
+@keyframes estrellas-interiores {
+  from { stroke-dashoffset: 0; }
+  to   { stroke-dashoffset: -180; }
+}
+
+.heart-image-container::before {
+  content: "";
+  position: absolute;
+  width: 180px;
+  height: 180px;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(135, 206, 235, 0.18) 0%, rgba(77, 166, 255, 0.10) 35%, rgba(77, 166, 255, 0.04) 55%, transparent 75%);
+  filter: blur(25px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+@media (max-width: 600px) {
+  .heart-image-container { margin: 20px auto 15px; }
+  .galaxy-heart-svg { width: 85%; max-width: 320px; }
+}
+
+@media (max-width: 380px) {
+  .galaxy-heart-svg { width: 75%; max-width: 270px; }
+  .heart-image-container { margin: 15px auto 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .galaxy-heart-svg, .outer-stars, .middle-stars, .inner-stars { animation: none; }
+}
+
+/* =====================================================
+   ESCENA FINAL — NOMBRE → CORAZÓN → MENSAJE
+   =====================================================
+   El corazón de partículas doradas se dibuja SIEMPRE en el
+   tercio superior de la pantalla (ver cy en main.js). Todo
+   el texto vive en .final-text-panel, que arranca por debajo
+   de esa zona reservada — así el corazón queda visible pero
+   nunca tapa ninguna letra, sin importar cuánto texto tenga
+   la firma.
    ===================================================== */
 #final-star-scene {
   position: fixed;
@@ -562,9 +708,14 @@ html, body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   text-align: center;
+  overflow-y: auto;
   animation: fade-in-slow 2.4s var(--ease-cinematic);
+  pointer-events: none;
+}
+
+#final-star-scene:not(.hidden) {
+  pointer-events: auto;
 }
 
 #final-canvas {
@@ -572,103 +723,45 @@ html, body {
   inset: 0;
   width: 100%;
   height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Zona reservada arriba para el corazón/nombre de partículas: el panel de
+   texto siempre empieza después de esta franja, nunca se monta encima. */
+.final-text-panel {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 40vh 24px 60px;
 }
 
 .final-quote {
-  position: relative;
-  z-index: 2;
-  max-width: 640px;
-  padding: 0 24px;
-
   font-family: var(--font-display);
   font-style: italic;
   font-size: clamp(1.1rem, 3vw, 1.6rem);
   line-height: 1.6;
-
-  color: #FFFFFF;
-
-  text-shadow:
-    0 2px 15px rgba(0,0,0,0.9),
-    0 0 20px rgba(255,255,255,0.25);
-
+  color: #ffffff;
+  text-shadow: 0 2px 15px rgba(0, 0, 0, 0.9), 0 0 20px rgba(255, 255, 255, 0.25);
   opacity: 0;
   transform: translateY(14px);
-
-  transition:
-    opacity 1.6s var(--ease-cinematic),
-    transform 1.6s var(--ease-cinematic);
-}
-.final-quote {
-  margin-bottom: 80px;
-}
-.final-signature {
-  margin-top: 150px;
+  transition: opacity 1.6s var(--ease-cinematic), transform 1.6s var(--ease-cinematic);
+  margin-bottom: 46px;
 }
 
-.final-signature {
-  opacity: 0;
-  transform: translateY(120px);
-}
-.final-actions {
-  position: relative;
-  z-index: 2;
-
-  display: flex;
-  justify-content: center;
-  gap: 18px;
-
-  margin-top: 35px;
-
-  opacity: 0;
-  transform: translateY(14px);
-
-  transition: opacity 1.6s var(--ease-cinematic),
-              transform 1.6s var(--ease-cinematic);
-}
-
-.final-actions.show {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-
-.final-actions button {
-  padding: 12px 26px;
-
-  border-radius: 999px;
-  border: 1px solid rgba(255,255,255,0.25);
-
-  background: rgba(255,255,255,0.08);
-  backdrop-filter: blur(12px);
-
-  color: var(--color-white-soft);
-
-  font-family: var(--font-display);
-  font-size: 1rem;
-
-  cursor: pointer;
-
-  transition: all .35s ease;
-}
-
-
-.final-actions button:hover {
-  transform: translateY(-3px);
-  background: rgba(255,255,255,0.16);
-}
 .final-quote.show {
   opacity: 1;
   transform: translateY(0);
 }
 
 .final-signature {
-  position: relative;
-  z-index: 2;
   font-family: var(--font-display);
   font-style: italic;
   font-size: 1.3rem;
+  line-height: 1.7;
   color: var(--color-gold);
-  margin-top: 20px;
   opacity: 0;
   transform: translateY(14px);
   transition: opacity 1.6s var(--ease-cinematic), transform 1.6s var(--ease-cinematic);
@@ -677,6 +770,144 @@ html, body {
 .final-signature.show {
   opacity: 1;
   transform: translateY(0);
+}
+
+.final-actions {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 40px;
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 1.6s var(--ease-cinematic), transform 1.6s var(--ease-cinematic);
+}
+
+.final-actions.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.final-actions button {
+  padding: 12px 26px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px);
+  color: var(--color-white-soft);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all .35s ease;
+}
+
+.final-actions button:hover {
+  transform: translateY(-3px);
+  background: rgba(255, 255, 255, 0.16);
+}
+
+/* =====================================================
+   PANTALLA "TE AMO, EVELYN" — MUNDO DE CORAZONES ROSADOS
+   ===================================================== */
+#love-final-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  background: radial-gradient(ellipse at center, #1a0d18 0%, var(--color-black-space) 70%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.8s var(--ease-cinematic);
+  overflow: hidden;
+}
+
+#love-final-screen.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#love-hearts-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+#love-final-text {
+  position: relative;
+  z-index: 2;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(2.2rem, 7vw, 3.8rem);
+  color: #ffffff;
+  text-shadow: 0 0 22px rgba(255, 143, 179, 0.85), 0 0 60px rgba(255, 90, 150, 0.45);
+  opacity: 0;
+  transform: translateY(18px) scale(0.97);
+  transition: opacity 2s var(--ease-cinematic), transform 2s var(--ease-cinematic);
+  padding: 0 24px;
+}
+
+#love-final-screen.visible #love-final-text {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.love-word-te {
+  color: #ffd9e6;
+}
+
+.love-word-name {
+  background: linear-gradient(120deg, #ff8fb3, #ffd3e2, #ff8fb3);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: love-name-shimmer 4s linear infinite;
+}
+
+@keyframes love-name-shimmer {
+  to { background-position: 200% center; }
+}
+
+.love-heart-emoji {
+  display: inline-block;
+  animation: love-heart-beat 1.4s ease-in-out infinite;
+}
+
+@keyframes love-heart-beat {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.18); }
+}
+
+#love-final-screen #btn-back-universe {
+  position: relative;
+  z-index: 2;
+  margin-top: 40px;
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 1.8s var(--ease-cinematic) 0.5s, transform 1.8s var(--ease-cinematic) 0.5s, box-shadow 0.4s ease, transform 0.3s ease;
+  background: linear-gradient(135deg, var(--color-pink), #ffd3e2);
+  box-shadow: 0 8px 30px rgba(255, 143, 179, 0.4);
+}
+
+#love-final-screen.visible #btn-back-universe {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+#love-final-screen #btn-back-universe:hover {
+  box-shadow: 0 12px 40px rgba(255, 143, 179, 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .love-word-name, .love-heart-emoji { animation: none; }
 }
 
 /* =====================================================
@@ -699,61 +930,69 @@ html, body {
     width: 46px;
     height: 46px;
   }
+  .final-text-panel {
+    padding-top: 34vh;
+  }
 }
 
 /* Cursor de interacción sobre objetos 3D */
 body.hovering-interactive #scene-canvas {
   cursor: pointer;
 }
-.letter-actions {
-    display: flex;
-    justify-content: center;
-    margin-top: 35px;
+
+
+/* =====================================================
+   CONTENEDOR DIVIDIDO (VERSIÓN GRID - DEFINITIVA)
+   ===================================================== */
+.letter-layout-container {
+  display: grid !important;
+  grid-template-columns: 1fr 1.2fr !important; /* Obliga 2 columnas: Corazón (1) y Carta (1.2) */
+  align-items: center !important;
+  gap: 50px !important;
+  width: 92vw !important;
+  max-width: 1200px !important;
+  margin: 0 auto !important;
+  height: 100vh !important;
 }
 
-.letter-btn {
-    padding: 14px 32px;
-    border: 1px solid rgba(255,255,255,0.25);
-    border-radius: 999px;
-    background: rgba(255,255,255,0.08);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-
-    color: #ffffff;
-    font-size: 16px;
-    font-weight: 600;
-    letter-spacing: .5px;
-
-    cursor: pointer;
-    transition: all .35s ease;
-
-    box-shadow:
-        0 8px 25px rgba(0,0,0,.35),
-        inset 0 0 10px rgba(255,255,255,.05);
+.letter-layout-container .heart-image-container {
+  width: 100% !important;
+  margin: 0 !important;
 }
 
-.letter-btn:hover {
-    transform: translateY(-3px) scale(1.03);
-    background: rgba(255,255,255,0.15);
-    border-color: rgba(255,255,255,0.45);
-    box-shadow:
-        0 12px 30px rgba(0,0,0,.45),
-        0 0 18px rgba(255,255,255,.15);
+/* =====================================================
+   AJUSTE DE LA CARTA (ROMPEMOS SU CAMISA DE FUERZA)
+   ===================================================== */
+.letter-layout-container .letter-panel {
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  transform: none !important;
+  
+  width: 100% !important;
+  max-width: none !important; /* ¡Esta es la línea que destruye la camisa de fuerza! */
+  max-height: none !important;
+  overflow: visible !important;
+  padding: 40px 50px !important;
+  margin: 0 !important;
 }
 
-.letter-btn:active {
-    transform: scale(.98);
+/* Para que en celular no se aplaste y se ponga uno sobre otro */
+@media (max-width: 850px) {
+  .letter-layout-container {
+    grid-template-columns: 1fr !important;
+    height: auto !important;
+    padding: 40px 0 !important;
+  }
 }
-.final-actions {
-    display: flex;
-    justify-content: center;
-    gap: 20px;
-    margin-top: 35px;
-}
-#final-star-scene {
-    pointer-events: none;
-}
-
-#final-star-scene:not(.hidden) {
-    pointer-events: auto;
+/* Diseño responsivo: En laptops chicas o celulares, que se ponga uno arriba del otro para no aplastarse */
+@media (max-width: 850px) {
+  .letter-layout-container {
+    flex-direction: column;
+    height: auto;
+    padding: 40px 0;
+  }
+  .letter-layout-container .heart-image-container {
+    margin-bottom: 20px;
+  }
 }
